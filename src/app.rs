@@ -1375,7 +1375,7 @@ impl ContestApp {
     }
 
     fn handle_keyboard(&mut self, ctx: &egui::Context) {
-        ctx.input(|i| {
+        ctx.input_mut(|i| {
             for (key, action) in KeyAction::BINDINGS {
                 if i.key_pressed(key) {
                     self.perform(action);
@@ -1392,13 +1392,16 @@ impl ContestApp {
                 self.settings_changed = true;
             }
 
-            // Space - advance exchange field (contest logger convention)
-            if i.key_pressed(Key::Space) {
+            // Use Space for navigation without inserting it into the fields.
+            if !self.show_settings && i.key_pressed(Key::Space) {
                 if i.modifiers.shift {
                     self.advance_field_backward();
                 } else {
                     self.advance_field_forward();
                 }
+                i.consume_key(i.modifiers, Key::Space);
+                i.events
+                    .retain(|event| !matches!(event, egui::Event::Text(text) if text == " "));
             }
 
             // Tab - Switch fields
@@ -1491,6 +1494,7 @@ impl ContestApp {
 
 impl eframe::App for ContestApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        crate::ui::theme::apply(ctx, self.settings.user.theme);
         // Apply font size
         crate::ui::theme::apply_font_size(ctx, self.settings.user.font_size);
 
@@ -1696,6 +1700,96 @@ mod tests {
                 crate::ui::render_main_panel(ui, app);
             });
         });
+    }
+
+    #[test]
+    fn space_cycles_all_fields_and_wraps_without_changing_text() {
+        let mut h = harness();
+        h.app.contest = contest::create_contest("cqwpx").unwrap();
+        h.app.callsign_input = "W1AW".into();
+        h.app.exchange_inputs = vec!["5NN".into(), "123".into()];
+        let ctx = egui::Context::default();
+        crate::ui::theme::install(&ctx);
+        lay_out_main_panel(&mut h.app, &ctx);
+        let callsign_widget = ctx.memory(|memory| memory.focused()).unwrap();
+        for shift in [false, true] {
+            let targets = if shift {
+                [
+                    InputField::Exchange(1),
+                    InputField::Exchange(0),
+                    InputField::Callsign,
+                ]
+            } else {
+                [
+                    InputField::Exchange(0),
+                    InputField::Exchange(1),
+                    InputField::Callsign,
+                ]
+            };
+            for target in targets {
+                let modifiers = egui::Modifiers {
+                    shift,
+                    ..Default::default()
+                };
+                let input = egui::RawInput {
+                    modifiers,
+                    events: vec![
+                        egui::Event::Key {
+                            key: Key::Space,
+                            physical_key: None,
+                            pressed: true,
+                            repeat: false,
+                            modifiers,
+                        },
+                        egui::Event::Text(" ".into()),
+                    ],
+                    ..Default::default()
+                };
+                let _ = ctx.run(input, |ctx| {
+                    h.app.handle_keyboard(ctx);
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        crate::ui::render_main_panel(ui, &mut h.app);
+                    });
+                });
+                assert_eq!(h.app.current_field, target);
+                let focused = ctx.memory(|memory| memory.focused()).unwrap();
+                if target == InputField::Callsign {
+                    assert_eq!(focused, callsign_widget);
+                } else {
+                    assert_ne!(focused, callsign_widget);
+                }
+                assert_eq!(h.app.callsign_input, "W1AW");
+                assert_eq!(h.app.exchange_inputs, ["5NN", "123"]);
+                assert!(h.cmd_rx.is_empty());
+                let release = egui::RawInput {
+                    events: vec![egui::Event::Key {
+                        key: Key::Space,
+                        physical_key: None,
+                        pressed: false,
+                        repeat: false,
+                        modifiers,
+                    }],
+                    ..Default::default()
+                };
+                let _ = ctx.run(release, |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        crate::ui::render_main_panel(ui, &mut h.app);
+                    });
+                });
+                // Some keyboards deliver the text separately from the Space key.
+                let late_text = egui::RawInput {
+                    events: vec![egui::Event::Text(" ".into())],
+                    ..Default::default()
+                };
+                let _ = ctx.run(late_text, |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| {
+                        crate::ui::render_main_panel(ui, &mut h.app);
+                    });
+                });
+                assert_eq!(h.app.callsign_input, "W1AW");
+                assert_eq!(h.app.exchange_inputs, ["5NN", "123"]);
+            }
+        }
     }
 
     #[test]

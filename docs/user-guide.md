@@ -23,7 +23,7 @@ A Morse code contest simulator for practicing CW contest operating skills.
 | F12 | Wipe/clear current QSO |
 | Enter | Submit current field (or send CQ when callsign is empty) |
 | Tab | Move to next field (Shift+Tab moves backward) |
-| Space | Move to next field (Shift+Space moves backward) |
+| Space | Move to the next field and wrap from the last field to the first (Shift+Space moves backward and wraps too) |
 | Esc | Stop your transmission |
 
 Notes:
@@ -36,6 +36,10 @@ Access settings via **File > Settings**. Settings are automatically saved to you
 ---
 
 ## User Settings
+
+### Theme
+Choose Dark (the original), Ocean, Forest, Amber, Violet, or Paper (light).
+The theme applies immediately to the main window and statistics, and is saved between sessions.
 
 ### Your Callsign
 - **Purpose**: Your amateur radio callsign used during the simulated contest

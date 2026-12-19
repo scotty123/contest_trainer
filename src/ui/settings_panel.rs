@@ -25,6 +25,27 @@ pub fn render_settings_panel(
             .default_open(true)
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
+                    ui.label("Theme:");
+                    egui::ComboBox::from_id_salt("theme")
+                        .selected_text(settings.user.theme.label())
+                        .show_ui(ui, |ui| {
+                            for theme in crate::config::Theme::ALL {
+                                if ui
+                                    .selectable_value(
+                                        &mut settings.user.theme,
+                                        theme,
+                                        theme.label(),
+                                    )
+                                    .changed()
+                                {
+                                    *settings_changed = true;
+                                    crate::ui::theme::apply(ui.ctx(), theme);
+                                }
+                            }
+                        });
+                });
+
+                ui.horizontal(|ui| {
                     ui.label("Your Callsign:");
                     if ui
                         .text_edit_singleline(&mut settings.user.callsign)

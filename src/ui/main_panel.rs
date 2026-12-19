@@ -12,7 +12,7 @@ pub fn render_main_panel(ui: &mut egui::Ui, app: &mut ContestApp) {
         ui.label(
             RichText::new(app.contest.display_name())
                 .heading()
-                .color(theme::TEXT_STRONG),
+                .color(theme::palette(ui.ctx()).text_strong),
         );
         if app.settings.user.show_status_line {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -25,7 +25,7 @@ pub fn render_main_panel(ui: &mut egui::Ui, app: &mut ContestApp) {
 
     if let Some(notice) = app.settings_notice.clone() {
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(notice).color(theme::WARN));
+            ui.label(RichText::new(notice).color(theme::palette(ui.ctx()).warn));
             if ui.button("Dismiss").clicked() {
                 app.settings_notice = None;
             }
@@ -37,14 +37,14 @@ pub fn render_main_panel(ui: &mut egui::Ui, app: &mut ContestApp) {
 
     ui.add_space(6.0);
 
-    theme::card().show(ui, |ui| {
+    theme::card(ui).show(ui, |ui| {
         ui.set_width(ui.available_width());
         render_input_fields(ui, app);
     });
 
     ui.add_space(6.0);
 
-    theme::card().show(ui, |ui| {
+    theme::card(ui).show(ui, |ui| {
         ui.set_width(ui.available_width());
         render_last_qso(ui, app.last_qso_result.as_ref(), font_size);
     });
@@ -104,11 +104,11 @@ fn render_score_bar(ui: &mut egui::Ui, score: &Score, user_wpm: u8, font_size: f
 fn render_status(ui: &mut egui::Ui, app: &ContestApp) {
     let (status_text, status_color) = app.get_status();
     let color = match status_color {
-        StatusColor::Gray => theme::TEXT_MUTED,
-        StatusColor::Yellow => theme::WARN,
-        StatusColor::LightBlue => theme::ACCENT,
-        StatusColor::Green => theme::GOOD,
-        StatusColor::Orange => theme::ATTENTION,
+        StatusColor::Gray => theme::palette(ui.ctx()).text_muted,
+        StatusColor::Yellow => theme::palette(ui.ctx()).warn,
+        StatusColor::LightBlue => theme::palette(ui.ctx()).accent,
+        StatusColor::Green => theme::palette(ui.ctx()).good,
+        StatusColor::Orange => theme::palette(ui.ctx()).attention,
     };
     theme::pill(ui, status_text, color);
 }
@@ -140,15 +140,15 @@ fn render_input_fields(ui: &mut egui::Ui, app: &mut ContestApp) {
         .num_columns(exchange_fields.len() + 1)
         .spacing([8.0, 4.0])
         .show(ui, |ui| {
-            ui.label(theme::caption("Call", font_size));
+            ui.label(theme::caption(ui, "Call", font_size));
             for field in exchange_fields.iter() {
-                ui.label(theme::caption(field.label, font_size));
+                ui.label(theme::caption(ui, field.label, font_size));
             }
             ui.end_row();
 
             let mut call_edit = egui::TextEdit::singleline(&mut app.callsign_input)
                 .font(entry_font.clone())
-                .text_color(theme::TEXT_STRONG)
+                .text_color(theme::palette(ui.ctx()).text_strong)
                 .margin(margin)
                 .vertical_align(Align::Center);
             if app.settings.user.show_main_hints {
@@ -159,6 +159,7 @@ fn render_input_fields(ui: &mut egui::Ui, app: &mut ContestApp) {
 
             if call_response.changed() {
                 app.callsign_input = app.callsign_input.to_uppercase();
+                app.callsign_input.retain(|c| !c.is_whitespace());
             }
 
             if app.current_field == InputField::Callsign && !app.show_settings {
@@ -172,7 +173,7 @@ fn render_input_fields(ui: &mut egui::Ui, app: &mut ContestApp) {
                 let width_px = exchange_field_width(field.width_chars, font_size);
                 let mut exchange_edit = egui::TextEdit::singleline(&mut app.exchange_inputs[idx])
                     .font(entry_font.clone())
-                    .text_color(theme::TEXT_STRONG)
+                    .text_color(theme::palette(ui.ctx()).text_strong)
                     .margin(margin)
                     .vertical_align(Align::Center);
                 if app.settings.user.show_main_hints {
@@ -236,18 +237,20 @@ fn render_key_hints(ui: &mut egui::Ui, app: &mut ContestApp) {
 fn render_last_qso(ui: &mut egui::Ui, result: Option<&crate::app::QsoResult>, font_size: f32) {
     let Some(result) = result else {
         ui.horizontal(|ui| {
-            ui.label(theme::caption("Last QSO", font_size));
-            ui.label(RichText::new("Nothing logged yet").color(theme::TEXT_MUTED));
+            ui.label(theme::caption(ui, "Last QSO", font_size));
+            ui.label(
+                RichText::new("Nothing logged yet").color(theme::palette(ui.ctx()).text_muted),
+            );
         });
         return;
     };
 
     ui.horizontal(|ui| {
-        ui.label(theme::caption("Last QSO", font_size));
+        ui.label(theme::caption(ui, "Last QSO", font_size));
         ui.label(
             RichText::new(&result.callsign)
                 .monospace()
-                .color(theme::TEXT_STRONG),
+                .color(theme::palette(ui.ctx()).text_strong),
         );
         ui.add_space(6.0);
         theme::mark(ui, result.callsign_correct, font_size);
@@ -258,7 +261,10 @@ fn render_last_qso(ui: &mut egui::Ui, result: Option<&crate::app::QsoResult>, fo
 
         if result.points > 0 {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.label(RichText::new(format!("+{} pts", result.points)).color(theme::GOOD));
+                ui.label(
+                    RichText::new(format!("+{} pts", result.points))
+                        .color(theme::palette(ui.ctx()).good),
+                );
             });
         }
     });
@@ -266,14 +272,14 @@ fn render_last_qso(ui: &mut egui::Ui, result: Option<&crate::app::QsoResult>, fo
     // Show correct values if wrong
     if !result.callsign_correct || !result.exchange_correct {
         ui.horizontal(|ui| {
-            ui.label(theme::caption("Expected", font_size));
+            ui.label(theme::caption(ui, "Expected", font_size));
             ui.label(
                 RichText::new(format!(
                     "{} {}",
                     result.expected_call, result.expected_exchange
                 ))
                 .monospace()
-                .color(theme::WARN),
+                .color(theme::palette(ui.ctx()).warn),
             );
         });
     }

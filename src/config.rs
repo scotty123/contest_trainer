@@ -2,6 +2,40 @@ use crate::contest::{self, Contest};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Theme {
+    #[default]
+    Dark,
+    Ocean,
+    Forest,
+    Amber,
+    Violet,
+    Paper,
+}
+
+impl Theme {
+    pub const ALL: [Self; 6] = [
+        Self::Dark,
+        Self::Ocean,
+        Self::Forest,
+        Self::Amber,
+        Self::Violet,
+        Self::Paper,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Dark => "Dark (original)",
+            Self::Ocean => "Ocean",
+            Self::Forest => "Forest",
+            Self::Amber => "Amber",
+            Self::Violet => "Violet",
+            Self::Paper => "Paper (light)",
+        }
+    }
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 pub struct AppSettings {
     pub user: UserSettings,
@@ -12,6 +46,8 @@ pub struct AppSettings {
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct UserSettings {
+    #[serde(default)]
+    pub theme: Theme,
     pub callsign: String,
     pub wpm: u8,
     pub font_size: f32,
@@ -178,6 +214,7 @@ impl Default for AppSettings {
 impl Default for UserSettings {
     fn default() -> Self {
         Self {
+            theme: Theme::default(),
             callsign: "N9UNX".to_string(),
             wpm: 32,
             font_size: 14.0,

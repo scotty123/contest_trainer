@@ -61,7 +61,7 @@ Pre-built binaries for Windows, macOS (Intel and Apple Silicon), and Linux are a
 | F12 | Wipe (clear callsign and exchange fields) |
 | Enter | Callsign field: send his call + your exchange (or CQ if the field is empty). Exchange field: log the QSO and send TU |
 | Tab / Shift+Tab | Move to the next / previous field |
-| Space / Shift+Space | Move to the next / previous field |
+| Space / Shift+Space | Move to the next / previous field, wrapping around at either end |
 | Up Arrow | Increase your WPM (max 50) |
 | Down Arrow | Decrease your WPM (min 15) |
 | Esc | Stop your transmission. Stations keep sending, and you can carry on with Enter, F2, F5 or F8 |
