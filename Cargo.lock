@@ -707,7 +707,7 @@ dependencies = [
 
 [[package]]
 name = "contest_trainer"
-version = "0.8.0+1.1"
+version = "0.8.0+1.2"
 dependencies = [
  "chrono",
  "cpal",

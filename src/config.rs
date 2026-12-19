@@ -69,6 +69,9 @@ pub struct ContestConfig {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct AudioSettings {
+    /// None follows the operating system's default playback device.
+    #[serde(default)]
+    pub playback_device: Option<String>,
     pub sample_rate: u32,
     pub tone_frequency_hz: f32,
     pub noise_level: f32,
@@ -245,6 +248,7 @@ impl Default for ContestConfig {
 impl Default for AudioSettings {
     fn default() -> Self {
         Self {
+            playback_device: None,
             sample_rate: 44100,
             tone_frequency_hz: 600.0,
             noise_level: 0.25,
@@ -441,5 +445,29 @@ fn backup_settings_file(path: &std::path::Path) -> Option<std::path::PathBuf> {
         Some(backup_path)
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod playback_device_tests {
+    use super::*;
+
+    #[test]
+    fn existing_settings_use_system_default_and_device_choices_round_trip() {
+        // Existing files have no playback_device key.
+        let legacy = toml::to_string(&AppSettings::default()).unwrap();
+        assert!(!legacy.contains("playback_device"));
+        let mut settings: AppSettings = toml::from_str(&legacy).unwrap();
+        assert_eq!(settings.audio.playback_device, None);
+
+        settings.audio.playback_device = Some("Speakers (USB Audio) — Büro".into());
+        let saved = toml::to_string(&settings).unwrap();
+        let loaded: AppSettings = toml::from_str(&saved).unwrap();
+        assert_eq!(loaded.audio.playback_device, settings.audio.playback_device);
+
+        settings.audio.playback_device = None;
+        let saved = toml::to_string(&settings).unwrap();
+        let loaded: AppSettings = toml::from_str(&saved).unwrap();
+        assert_eq!(loaded.audio.playback_device, None);
     }
 }

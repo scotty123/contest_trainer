@@ -308,6 +308,11 @@ impl ContestApp {
         self.user_serial = 1;
     }
 
+    pub fn set_master_volume(&mut self, volume: f32) {
+        self.settings.audio.master_volume = volume.clamp(0.0, 1.0);
+        self.settings_changed = true;
+    }
+
     pub fn toggle_noise(&mut self) {
         if self.noise_enabled {
             // Save current level and disable

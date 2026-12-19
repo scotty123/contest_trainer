@@ -20,8 +20,8 @@ fn main() -> Result<(), eframe::Error> {
     let title = format!("CW Contest Trainer {version}");
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([700.0, 430.0])
-            .with_min_inner_size([520.0, 380.0]),
+            .with_inner_size([800.0, 480.0])
+            .with_min_inner_size([620.0, 430.0]),
         ..Default::default()
     };
 

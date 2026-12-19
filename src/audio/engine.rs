@@ -13,15 +13,32 @@ pub struct AudioEngine {
 }
 
 impl AudioEngine {
+    pub fn playback_devices() -> Result<Vec<String>, String> {
+        let host = cpal::default_host();
+        let mut names: Vec<_> = host
+            .output_devices()
+            .map_err(|error| error.to_string())?
+            .filter_map(|device| device.name().ok())
+            .collect();
+        names.sort();
+        names.dedup();
+        Ok(names)
+    }
+
     pub fn new(
         cmd_rx: Receiver<AudioCommand>,
         event_tx: Sender<AudioEvent>,
         settings: AudioSettings,
     ) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
         let host = cpal::default_host();
-        let device = host
-            .default_output_device()
-            .ok_or("No audio output device found")?;
+        let device = if let Some(name) = settings.playback_device.as_deref() {
+            host.output_devices()?
+                .find(|device| device.name().is_ok_and(|device_name| device_name == name))
+                .ok_or_else(|| format!("Playback device '{name}' is unavailable. Select another device in Audio Settings and restart."))?
+        } else {
+            host.default_output_device()
+                .ok_or("No audio output device found")?
+        };
 
         let supported_config = device.default_output_config()?;
         let sample_rate = supported_config.sample_rate().0;

@@ -327,6 +327,7 @@ pub fn render_settings_panel(
         egui::CollapsingHeader::new(RichText::new("Audio Settings").strong())
             .default_open(false)
             .show(ui, |ui| {
+                render_playback_device(ui, settings, settings_changed);
                 ui.horizontal(|ui| {
                     ui.label("Tone Frequency (Hz):");
                     if ui
@@ -669,6 +670,77 @@ fn render_setting_group(
             }
         });
     }
+}
+
+fn render_playback_device(
+    ui: &mut egui::Ui,
+    settings: &mut AppSettings,
+    settings_changed: &mut bool,
+) {
+    // Enumerate once when Audio is first opened, then only on Refresh.
+    let cache_id = ui.id().with("playback_devices");
+    let cached = ui
+        .ctx()
+        .data_mut(|data| data.get_temp::<Result<Vec<String>, String>>(cache_id));
+    let mut devices = cached.unwrap_or_else(crate::audio::AudioEngine::playback_devices);
+    ui.horizontal_wrapped(|ui| {
+        ui.label("Playback device:");
+        egui::ComboBox::from_id_salt("playback_device")
+            .width(260.0)
+            .selected_text(
+                settings
+                    .audio
+                    .playback_device
+                    .as_deref()
+                    .unwrap_or("System default"),
+            )
+            .show_ui(ui, |ui| {
+                if ui
+                    .selectable_value(&mut settings.audio.playback_device, None, "System default")
+                    .changed()
+                {
+                    *settings_changed = true;
+                }
+                if let Ok(names) = &devices {
+                    for name in names {
+                        if ui
+                            .selectable_value(
+                                &mut settings.audio.playback_device,
+                                Some(name.clone()),
+                                name,
+                            )
+                            .changed()
+                        {
+                            *settings_changed = true;
+                        }
+                    }
+                }
+            });
+        if ui.button("Refresh").clicked() {
+            devices = crate::audio::AudioEngine::playback_devices();
+        }
+    });
+    ui.label("Playback device changes take effect after restarting the trainer.");
+    match &devices {
+        Err(error) => {
+            ui.label(format!("Could not list playback devices: {error}"));
+        }
+        Ok(names) => {
+            if settings
+                .audio
+                .playback_device
+                .as_ref()
+                .is_some_and(|name| !names.contains(name))
+            {
+                ui.label(
+                    "The selected device is unavailable. Reconnect it or select another device.",
+                );
+            }
+        }
+    }
+    ui.ctx()
+        .data_mut(|data| data.insert_temp(cache_id, devices));
+    ui.add_space(6.0);
 }
 
 fn contest_settings_table(settings: &mut toml::Value) -> &mut toml::value::Table {

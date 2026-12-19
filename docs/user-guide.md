@@ -169,6 +169,10 @@ These fields are defined by the selected contest and can vary by contest type.
 
 ## Audio Settings
 
+### Playback Device
+
+Select **System default** to use your operating system's playback device, or choose a specific output. Click **Refresh** after connecting a device. The choice is saved and takes effect after restarting the trainer. If a saved device is unavailable, reconnect it or choose another output and restart.
+
 ### Tone Frequency (Hz)
 - **Purpose**: The pitch of the CW sidetone
 - **Default**: `600` Hz

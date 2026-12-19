@@ -72,6 +72,7 @@ The function keys shown in the main window can be clicked as well as pressed. Th
 
 - **Reset Stats**: Clear all QSO statistics and start fresh
 - **Toggle Static**: Enable/disable background noise
+- **Volume**: Adjust master volume directly from the main window (0–100%); saved automatically
 - **Session Stats**: Open a detailed statistics window showing accuracy, streaks, F5/F8 usage, WPM analysis, character error rates, and recent QSOs. Its **Export Stats** button writes the session to a Markdown file (`CWCT-<callsign>-<date>-<time>.md`) in the Stats Export Directory, or the current directory if none is set
 
 ## Settings
@@ -119,6 +120,7 @@ Settings for the selected contest. Each contest keeps its own.
 
 ### Audio Settings
 
+- **Playback device**: Choose System default or a specific audio output. Use Refresh after connecting a device. Changes take effect after restarting the trainer.
 - **Tone Frequency**: Base pitch for CW tones (Hz)
 - **Noise Level**: Background noise intensity
 - **Receiver Bandwidth**: Width of the receiver's CW filter, centered on the tone frequency (100-1000 Hz)

@@ -75,6 +75,24 @@ pub fn render_main_panel(ui: &mut egui::Ui, app: &mut ContestApp) {
             app.show_stats = !app.show_stats;
         }
     });
+
+    ui.horizontal(|ui| {
+        ui.label("Volume:");
+        ui.spacing_mut().slider_width *= 2.0;
+        let mut volume = app.settings.audio.master_volume;
+        if ui
+            .add(
+                egui::Slider::new(&mut volume, 0.0..=1.0)
+                    .logarithmic(true)
+                    .smallest_positive(0.001)
+                    .show_value(false),
+            )
+            .changed()
+        {
+            app.set_master_volume(volume);
+        }
+        ui.label(format!("{:.1}%", app.settings.audio.master_volume * 100.0));
+    });
 }
 
 fn render_score_bar(ui: &mut egui::Ui, score: &Score, user_wpm: u8, font_size: f32) {
