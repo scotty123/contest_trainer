@@ -543,6 +543,29 @@ impl ContestApp {
         }
     }
 
+    fn advance_space_field(&mut self, backward: bool) {
+        let fields = self.contest.exchange_fields();
+        // Callsign is always reachable, even if every exchange field has a default.
+        for _ in 0..=fields.len() {
+            if backward {
+                self.advance_field_backward();
+            } else {
+                self.advance_field_forward();
+            }
+            match self.current_field {
+                InputField::Callsign => break,
+                InputField::Exchange(index) => {
+                    if fields
+                        .get(index)
+                        .is_none_or(|field| field.default_value.is_none())
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
     fn normalized_exchange_inputs(&self) -> Vec<String> {
         let field_defs = self.contest.exchange_fields();
         self.exchange_inputs
@@ -1393,12 +1416,10 @@ impl ContestApp {
             }
 
             // Use Space for navigation without inserting it into the fields.
-            if !self.show_settings && i.key_pressed(Key::Space) {
-                if i.modifiers.shift {
-                    self.advance_field_backward();
-                } else {
-                    self.advance_field_forward();
-                }
+            // Settings uses a separate viewport and has its own input stream.
+            // Keeping it open must not disable navigation in the main window.
+            if i.key_pressed(Key::Space) {
+                self.advance_space_field(i.modifiers.shift);
                 i.consume_key(i.modifiers, Key::Space);
                 i.events
                     .retain(|event| !matches!(event, egui::Event::Text(text) if text == " "));
@@ -1703,7 +1724,77 @@ mod tests {
     }
 
     #[test]
-    fn space_cycles_all_fields_and_wraps_without_changing_text() {
+    fn space_moves_once_when_the_frame_is_laid_out_twice() {
+        let mut h = harness();
+        h.app.contest = contest::create_contest("cqwpx").unwrap();
+        h.app.reset_exchange_inputs();
+        let ctx = egui::Context::default();
+        crate::ui::theme::install(&ctx);
+        lay_out_main_panel(&mut h.app, &ctx);
+        let input = egui::RawInput {
+            events: vec![
+                egui::Event::Key {
+                    key: Key::Space,
+                    physical_key: Some(Key::Space),
+                    pressed: true,
+                    repeat: false,
+                    modifiers: egui::Modifiers::NONE,
+                },
+                egui::Event::Text(" ".into()),
+            ],
+            ..Default::default()
+        };
+        let output = ctx.run(input, |ctx| {
+            h.app.handle_keyboard(ctx);
+            egui::CentralPanel::default().show(ctx, |ui| {
+                crate::ui::render_main_panel(ui, &mut h.app);
+            });
+            if ctx.current_pass_index() == 0 {
+                ctx.request_discard("exercise a second layout pass");
+            }
+        });
+        assert_eq!(output.platform_output.num_completed_passes, 2);
+        assert_eq!(h.app.current_field, InputField::Exchange(1));
+    }
+
+    #[test]
+    fn space_switches_main_fields_while_settings_window_is_open() {
+        let mut h = harness();
+        h.app.contest = contest::create_contest("cqwpx").unwrap();
+        h.app.reset_exchange_inputs();
+        h.app.show_settings = true;
+        let ctx = egui::Context::default();
+        crate::ui::theme::install(&ctx);
+        lay_out_main_panel(&mut h.app, &ctx);
+        let callsign_widget = ctx.memory(|memory| memory.focused());
+        assert!(callsign_widget.is_some());
+        let input = egui::RawInput {
+            events: vec![
+                egui::Event::Key {
+                    key: Key::Space,
+                    physical_key: Some(Key::Space),
+                    pressed: true,
+                    repeat: false,
+                    modifiers: egui::Modifiers::NONE,
+                },
+                egui::Event::Text(" ".into()),
+            ],
+            ..Default::default()
+        };
+        let _ = ctx.run(input, |ctx| {
+            h.app.handle_keyboard(ctx);
+            egui::CentralPanel::default().show(ctx, |ui| {
+                crate::ui::render_main_panel(ui, &mut h.app);
+            });
+        });
+        assert_eq!(h.app.current_field, InputField::Exchange(1));
+        let focused = ctx.memory(|memory| memory.focused());
+        assert!(focused.is_some());
+        assert_ne!(focused, callsign_widget);
+    }
+
+    #[test]
+    fn space_skips_default_fields_and_wraps_without_changing_text() {
         let mut h = harness();
         h.app.contest = contest::create_contest("cqwpx").unwrap();
         h.app.callsign_input = "W1AW".into();
@@ -1713,19 +1804,7 @@ mod tests {
         lay_out_main_panel(&mut h.app, &ctx);
         let callsign_widget = ctx.memory(|memory| memory.focused()).unwrap();
         for shift in [false, true] {
-            let targets = if shift {
-                [
-                    InputField::Exchange(1),
-                    InputField::Exchange(0),
-                    InputField::Callsign,
-                ]
-            } else {
-                [
-                    InputField::Exchange(0),
-                    InputField::Exchange(1),
-                    InputField::Callsign,
-                ]
-            };
+            let targets = [InputField::Exchange(1), InputField::Callsign];
             for target in targets {
                 let modifiers = egui::Modifiers {
                     shift,

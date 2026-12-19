@@ -162,7 +162,7 @@ fn render_input_fields(ui: &mut egui::Ui, app: &mut ContestApp) {
                 app.callsign_input.retain(|c| !c.is_whitespace());
             }
 
-            if app.current_field == InputField::Callsign && !app.show_settings {
+            if app.current_field == InputField::Callsign {
                 call_response.request_focus();
             }
             if call_response.clicked() {
@@ -186,7 +186,7 @@ fn render_input_fields(ui: &mut egui::Ui, app: &mut ContestApp) {
                     app.exchange_inputs[idx] = normalized;
                 }
 
-                if app.current_field == InputField::Exchange(idx) && !app.show_settings {
+                if app.current_field == InputField::Exchange(idx) {
                     response.request_focus();
                 }
                 if response.clicked() {
